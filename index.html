@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>doxbin v1.1 :: messenger</title>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            background: #0a0a0a; 
+            color: #00ff00; 
+            font-family: 'Courier New', monospace; 
+            height: 100vh; 
+            overflow: hidden;
+        }
+        
+        .screen { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: #000;
+        }
+        
+        .form-container { 
+            background: #001100; 
+            padding: 30px; 
+            border: 2px solid #00ff00; 
+            width: 350px; 
+        }
+        
+        .form-input { 
+            width: 100%; 
+            background: #000; 
+            border: 1px solid #00ff00; 
+            color: #00ff00; 
+            padding: 12px; 
+            margin: 8px 0; 
+            font-family: 'Courier New'; 
+        }
+        
+        .form-button { 
+            width: 100%; 
+            background: #002200; 
+            border: 1px solid #00ff00; 
+            color: #00ff00; 
+            padding: 12px; 
+            margin: 5px 0; 
+            cursor: pointer; 
+            font-family: 'Courier New'; 
+        }
+        
+        .form-button:hover { 
+            background: #003300; 
+        }
+        
+        .form-link { 
+            color: #00ffff; 
+            cursor: pointer; 
+            text-align: center; 
+            margin-top: 15px; 
+        }
+        
+        .terminal { 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            background: #000; 
+        }
+        
+        .header { 
+            background: #001100; 
+            padding: 10px; 
+            border-bottom: 1px solid #00ff00; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+        }
+        
+        .container { 
+            display: flex; 
+            flex: 1; 
+            overflow: hidden;
+        }
+        
+        .sidebar { 
+            width: 250px; 
+            background: #001100; 
+            border-right: 1px solid #00ff00; 
+            padding: 10px;
+            overflow-y: auto;
+        }
+        
+        .user-item { 
+            padding: 8px; 
+            margin: 2px 0; 
+            background: #002200; 
+            border: 1px solid #00ff00; 
+        }
+        
+        .chat-area { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        .messages { 
+            flex: 1; 
+            padding: 10px; 
+            overflow-y: auto; 
+            background: #000; 
+        }
+        
+        .message { 
+            margin-bottom: 8px; 
+            padding: 8px; 
+            border-left: 2px solid #00ff00; 
+        }
+        
+        .message.system {
+            border-left-color: #ffff00;
+            color: #ffff00;
+        }
+        
+        .input-area { 
+            padding: 10px; 
+            background: #001100; 
+            border-top: 1px solid #00ff00; 
+            display: flex; 
+            gap: 10px; 
+        }
+        
+        #messageInput { 
+            flex: 1; 
+            background: #000; 
+            border: 1px solid #00ff00; 
+            color: #00ff00; 
+            padding: 12px; 
+            font-family: 'Courier New'; 
+        }
+        
+        #sendButton { 
+            background: #002200; 
+            border: 1px solid #00ff00; 
+            color: #00ff00; 
+            padding: 12px 20px; 
+            cursor: pointer; 
+            font-family: 'Courier New';
+        }
+        
+        .hidden { 
+            display: none; 
+        }
+        
+        .error {
+            color: #ff0000;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen">
+        <div class="form-container">
+            <h2>DOXBIN v1.1</h2>
+            <p>Secure Messenger</p>
+            <input type="text" id="loginUsername" class="form-input" placeholder="Username">
+            <input type="password" id="loginPassword" class="form-input" placeholder="Password">
+            <button id="loginButton" class="form-button">LOGIN</button>
+            <div class="form-link" onclick="showRegister()">CREATE ACCOUNT</div>
+            <div id="loginError" class="error hidden"></div>
+        </div>
+    </div>
+
+    <!-- Register Screen -->
+    <div id="registerScreen" class="screen hidden">
+        <div class="form-container">
+            <h2>REGISTER</h2>
+            <input type="text" id="regUsername" class="form-input" placeholder="Username (min 3 chars)">
+            <input type="password" id="regPassword" class="form-input" placeholder="Password (min 4 chars)">
+            <button id="registerButton" class="form-button">CREATE ACCOUNT</button>
+            <div class="form-link" onclick="showLogin()">BACK TO LOGIN</div>
+            <div id="registerError" class="error hidden"></div>
+        </div>
+    </div>
+
+    <!-- Main Interface -->
+    <div id="mainInterface" class="terminal hidden">
+        <div class="header">
+            <div>DOXBIN v1.1</div>
+            <div id="userInfo">User: Unknown</div>
+            <div onclick="logout()" style="cursor: pointer; padding: 5px 10px; border: 1px solid #00ff00;">LOGOUT</div>
+        </div>
+        <div class="container">
+            <div class="sidebar">
+                <h4>ONLINE USERS</h4>
+                <div id="usersList"></div>
+                
+                <div style="margin-top: 20px;">
+                    <h4>ADD FRIEND</h4>
+                    <input type="text" id="friendUsername" class="form-input" placeholder="Friend username">
+                    <button onclick="addFriend()" class="form-button">ADD FRIEND</button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4>MY FRIENDS</h4>
+                    <div id="friendsList"></div>
+                </div>
+            </div>
+            
+            <div class="chat-area">
+                <div class="messages" id="messagesContainer">
+                    <div class="message system">
+                        Welcome to DOXBIN messenger v1.1
+                    </div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Type your message... (Press ENTER to send)" disabled>
+                    <button id="sendButton" disabled>SEND</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentUser = null;
+
+        function showRegister() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('registerScreen').classList.remove('hidden');
+            clearErrors();
+        }
+
+        function showLogin() {
+            document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            clearErrors();
+        }
+
+        function clearErrors() {
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('registerError').classList.add('hidden');
+        }
+
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.classList.remove('hidden');
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                return showError('loginError', 'Please enter username and password');
+            }
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json' 
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentUser = data.user;
+                    startApp();
+                } else {
+                    showError('loginError', data.error || 'Login failed');
+                }
+            } catch (error) {
+                showError('loginError', 'Network error - cannot connect to server');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            
+            if (!username || !password) {
+                return showError('registerError', 'Please enter username and password');
+            }
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json' 
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showLogin();
+                    alert('Account created successfully! Please login.');
+                } else {
+                    showError('registerError', data.error || 'Registration failed');
+                }
+            } catch (error) {
+                showError('registerError', 'Network error - cannot connect to server');
+            }
+        }
+
+        function startApp() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('mainInterface').classList.remove('hidden');
+            
+            document.getElementById('userInfo').textContent = `User: ${currentUser.username}`;
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendButton').disabled = false;
+            
+            socket.emit('user_online', currentUser);
+            
+            loadUsers();
+            loadFriends();
+            loadMessages();
+            
+            document.getElementById('messageInput').focus();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('mainInterface').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                const data = await response.json();
+                displayUsers(data.users);
+            } catch (error) {
+                console.error('Failed to load users');
+            }
+        }
+
+        async function loadFriends() {
+            if (!currentUser) return;
+            
+            try {
+                const response = await fetch(`/api/friends/${currentUser.id}`);
+                const data = await response.json();
+                displayFriends(data.friends);
+            } catch (error) {
+                console.error('Failed to load friends');
+            }
+        }
+
+        async function addFriend() {
+            const friendUsername = document.getElementById('friendUsername').value;
+            if (!friendUsername || !currentUser) return;
+            
+            try {
+                const response = await fetch('/api/friends/add', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json' 
+                    },
+                    body: JSON.stringify({ 
+                        userId: currentUser.id, 
+                        friendUsername 
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.status === 'success') {
+                    alert('Friend added successfully!');
+                    document.getElementById('friendUsername').value = '';
+                    loadFriends();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to add friend'));
+                }
+            } catch (error) {
+                alert('Network error - cannot add friend');
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (text && currentUser) {
+                socket.emit('send_message', {
+                    userId: currentUser.id,
+                    username: currentUser.username,
+                    text: text
+                });
+                input.value = '';
+            }
+        }
+
+        function displayUsers(users) {
+            const list = document.getElementById('usersList');
+            if (users.length === 0) {
+                list.innerHTML = '<div class="user-item">No users online</div>';
+                return;
+            }
+            
+            list.innerHTML = users.map(user => `
+                <div class="user-item">
+                    ${user.username} ${user.online ? '🟢' : '🔴'}
+                </div>
+            `).join('');
+        }
+
+        function displayFriends(friends) {
+            const list = document.getElementById('friendsList');
+            if (!friends || friends.length === 0) {
+                list.innerHTML = '<div class="user-item">No friends yet</div>';
+                return;
+            }
+            
+            list.innerHTML = friends.map(friend => `
+                <div class="user-item">
+                    ${friend.username} ${friend.online ? '🟢' : '🔴'}
+                </div>
+            `).join('');
+        }
+
+        function displayMessage(message) {
+            const container = document.getElementById('messagesContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message';
+            
+            const time = new Date(message.timestamp).toLocaleTimeString();
+            msgDiv.innerHTML = `
+                <strong>${message.username}</strong>: ${message.text}
+                <small style="color: #888; margin-left: 10px;">${time}</small>
+            `;
+            
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function loadMessages() {
+            try {
+                const response = await fetch('/api/messages?limit=50');
+                const data = await response.json();
+                data.messages.forEach(displayMessage);
+            } catch (error) {
+                console.error('Failed to load messages');
+            }
+        }
+
+        document.getElementById('loginButton').addEventListener('click', login);
+        document.getElementById('registerButton').addEventListener('click', register);
+        document.getElementById('sendButton').addEventListener('click', sendMessage);
+        
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        document.getElementById('loginPassword').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+
+        document.getElementById('regPassword').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                register();
+            }
+        });
+
+        socket.on('users_updated', (users) => {
+            displayUsers(users);
+        });
+
+        socket.on('new_message', (message) => {
+            displayMessage(message);
+        });
+
+        socket.on('private_message', (data) => {
+            const container = document.getElementById('messagesContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message';
+            msgDiv.style.borderLeftColor = '#ff00ff';
+            
+            const time = new Date(data.timestamp).toLocaleTimeString();
+            msgDiv.innerHTML = `
+                <strong>${data.from.username} (private)</strong>: ${data.message}
+                <small style="color: #888; margin-left: 10px;">${time}</small>
+            `;
+            
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        });
+
+        // Авто-фокус на поле логина
+        document.getElementById('loginUsername').focus();
+    </script>
+</body>
+</html>
